@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Επεξεργασία κειμένων</title>
+<style>
+  :root { --bg:#f4f3ef; --card:#fff; --line:#d9d6cd; --ink:#1d1d1b; --mute:#6b685f; --acc:#1d1d1b; --ok:#2e7d32; --warn:#b3261e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header.bar { position:sticky; top:0; z-index:10; background:var(--ink); color:#fff; padding:10px 20px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  header.bar h1 { font-size:16px; margin:0 auto 0 0; font-weight:600; }
+  button { font:inherit; cursor:pointer; border:1px solid var(--line); background:#fff; color:var(--ink); padding:6px 12px; border-radius:6px; }
+  button:hover { background:#eee; }
+  header.bar button { border-color:#555; background:#333; color:#fff; }
+  header.bar button:hover { background:#4a4a4a; }
+  header.bar button.primary { background:#fff; color:var(--ink); border-color:#fff; font-weight:600; }
+  #status { font-size:13px; color:#cfd8cf; }
+  #status.dirty { color:#ffd27a; }
+  #status.err { color:#ff9b94; }
+  main { max-width:960px; margin:0 auto; padding:20px 16px 80px; }
+  .help { background:#fffbe6; border:1px solid #eadf9f; border-radius:8px; padding:10px 14px; margin-bottom:18px; font-size:14px; }
+  section.sec { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:6px 18px 18px; margin-bottom:18px; }
+  section.sec > h2 { font-size:18px; margin:14px 0 8px; }
+  fieldset { border:1px solid var(--line); border-radius:8px; margin:12px 0 0; padding:4px 14px 12px; }
+  fieldset legend { font-weight:600; padding:0 6px; font-size:14px; }
+  .field { margin-top:10px; }
+  .field > label { display:block; font-size:13px; color:var(--mute); margin-bottom:3px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .pair .lg { font-size:11px; font-weight:700; letter-spacing:.06em; color:var(--mute); margin-bottom:2px; }
+  textarea, input[type=text] { width:100%; font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:6px; background:#fff; resize:vertical; }
+  textarea { min-height:36px; overflow:hidden; }
+  textarea:focus, input:focus { outline:2px solid #8aa; border-color:#8aa; }
+  .card { border:1px solid var(--line); border-radius:8px; margin-top:14px; background:#fbfaf7; }
+  .card > .head { display:flex; gap:6px; align-items:center; padding:8px 12px; border-bottom:1px solid var(--line); }
+  .card > .head strong { margin-right:auto; }
+  .card > .body { padding:4px 14px 14px; }
+  .card > .head button { padding:2px 9px; }
+  .del { color:var(--warn); }
+  .thumbs { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .thumbs img { height:56px; width:auto; border:1px solid var(--line); border-radius:4px; background:#eee; }
+  .thumbs img.bad { outline:2px solid var(--warn); width:56px; }
+  .row-actions { margin-top:6px; display:flex; gap:8px; }
+  .small { font-size:12px; color:var(--mute); }
+  @media (max-width:700px) { .pair { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Επεξεργασία κειμένων</h1>
+  <span id="status">Δεν έχει επιλεγεί φάκελος</span>
+  <button id="btnDir" title="Επίλεξε τον φάκελο version-3 για απευθείας αποθήκευση">Επιλογή φακέλου…</button>
+  <button id="btnDownload">Λήψη content.js</button>
+  <button id="btnSave" class="primary">Αποθήκευση</button>
+</header>
+
+<main>
+  <div class="help">
+    <strong>Πώς δουλεύει:</strong> 1) Πάτα «Επιλογή φακέλου…» και διάλεξε τον φάκελο <code>version-3</code> (μία φορά κάθε φορά που ανοίγεις τη σελίδα).
+    2) Άλλαξε ό,τι θες. 3) Πάτα «Αποθήκευση» και μετά ανανέωσε το site με Ctrl+F5.
+    Πριν από κάθε αποθήκευση κρατιέται αντίγραφο στο <code>js/content.backup.js</code>.
+    Στα πεδία με πολλές γραμμές, <em>κάθε γραμμή είναι μία παράγραφος (ή ένα στοιχείο λίστας)</em>.
+    Χωρίς επιλογή φακέλου, το «Λήψη content.js» κατεβάζει το αρχείο για να το βάλεις μόνος σου στο <code>js/</code>.
+    Λειτουργεί σε Chrome ή Edge.
+  </div>
+  <div id="root"></div>
+</main>
+
+<script src="js/content.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var data = JSON.parse(JSON.stringify(window.SITE_CONTENT));
+  var SKIP = { ui: 1, defaultLang: 1 };           // μενού, κουμπιά κλπ. δεν επεξεργάζονται εδώ
+  var RESERVED = ["projects", "about", "contact"];
+  var OBJ_ARRAYS = { education: 1, projects: 1, socials: 1 };
+  var IMG_EXT = /\.(jpe?g|png|webp|avif|gif)$/i;
+
+  var LABELS = {
+    meta: "Τίτλος καρτέλας και περιγραφή Google", title: "Τίτλος", description: "Περιγραφή",
+    person: "Βασικά στοιχεία", firstName: "Όνομα", lastName: "Επώνυμο", initial: "Αρχικό γράμμα (στον κύκλο)",
+    role: "Ιδιότητα", city: "Πόλη",
+    intro: "Πρώτη οθόνη", tagline: "Σύνθημα",
+    about: "Σχετικά", lead: "Εισαγωγική φράση", text: "Κείμενο (κάθε γραμμή = παράγραφος)",
+    portrait: "Φωτογραφία (διαδρομή, κενό = χωρίς φωτογραφία)", portraitAlt: "Περιγραφή φωτογραφίας",
+    education: "Σπουδές και πορεία", years: "Έτη", school: "Φορέας / τόπος",
+    services: "Υπηρεσίες (μία ανά γραμμή)",
+    projects: "Έργα", slug: "Slug (λατινικά, χωρίς κενά, μοναδικό)", location: "Τοποθεσία",
+    place: "Περιοχή (κινούμενη λωρίδα)", year: "Έτος", type: "Τύπος", area: "Εμβαδόν",
+    images: "Φωτογραφίες (μία ανά γραμμή, η πρώτη είναι το εξώφυλλο)",
+    contact: "Επικοινωνία", email: "Email", phone: "Τηλέφωνο", address: "Διεύθυνση",
+    mapUrl: "Σύνδεσμος Google Maps", socials: "Social media", label: "Όνομα", url: "Σύνδεσμος"
+  };
+  var label = function (k) { return LABELS[k] || k; };
+
+  var TEMPLATES = {
+    education: function () { return { years: "", title: { el: "", en: "" }, school: { el: "", en: "" } }; },
+    socials: function () { return { label: "", url: "" }; },
+    projects: function () {
+      return {
+        slug: "neo-ergo", title: { el: "", en: "" }, location: { el: "", en: "" }, place: { el: "", en: "" },
+        year: String(new Date().getFullYear()), type: { el: "", en: "" }, area: "",
+        description: { el: [""], en: [""] }, images: []
+      };
+    }
+  };
+
+  /* ---------- βοηθητικά ---------- */
+  function h(tag, attrs) {
+    var e = document.createElement(tag);
+    for (var k in (attrs || {})) {
+      if (k === "text") e.textContent = attrs[k];
+      else if (k === "class") e.className = attrs[k];
+      else e.setAttribute(k, attrs[k]);
+    }
+    for (var i = 2; i < arguments.length; i++) if (arguments[i]) e.appendChild(arguments[i]);
+    return e;
+  }
+  function grow(t) { t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; }
+  function area(value, onInput, single) {
+    var t = h("textarea", { rows: 1 });
+    t.value = value;
+    t.addEventListener("input", function () { grow(t); onInput(t.value); markDirty(); });
+    if (single) t.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
+    pending.push(t);
+    return t;
+  }
+  var pending = [];
+  function isStr(v) { return typeof v === "string" || v === null; }
+  function isPair(v) {
+    return v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 2 &&
+      isStr(v.el) && isStr(v.en);
+  }
+  function isLangArrays(v) {
+    return v && typeof v === "object" && Array.isArray(v.el) && Array.isArray(v.en);
+  }
+  function lines(v) { return v.join("\n"); }
+  function unlines(s) { return s.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean); }
+
+  /* ---------- δημιουργία φόρμας ---------- */
+  function field(key, child) {
+    return h("div", { "class": "field" }, h("label", { text: label(key) }), child);
+  }
+
+  function renderValue(parent, key, box, projectCtx) {
+    var val = parent[key];
+
+    if (isPair(val)) {
+      var d = h("div", { "class": "pair" });
+      [["el", "ΕΛΛΗΝΙΚΑ"], ["en", "ENGLISH"]].forEach(function (p) {
+        d.appendChild(h("div", {}, h("div", { "class": "lg", text: p[1] }),
+          area(val[p[0]] || "", function (v) { val[p[0]] = v; })));
+      });
+      box.appendChild(field(key, d));
+    } else if (isLangArrays(val)) {
+      var d2 = h("div", { "class": "pair" });
+      [["el", "ΕΛΛΗΝΙΚΑ"], ["en", "ENGLISH"]].forEach(function (p) {
+        d2.appendChild(h("div", {}, h("div", { "class": "lg", text: p[1] }),
+          area(lines(val[p[0]]), function (v) { val[p[0]] = unlines(v); })));
+      });
+      box.appendChild(field(key, d2));
+    } else if (isStr(val)) {
+      box.appendChild(field(key, area(val || "", function (v) {
+        parent[key] = (key === "portrait" && v.trim() === "") ? null : v;
+      }, true)));
+    } else if (Array.isArray(val)) {
+      if (OBJ_ARRAYS[key]) renderCards(parent, key, box);
+      else renderLines(parent, key, box, projectCtx);
+    } else if (val && typeof val === "object") {
+      var fs = h("fieldset", {}, h("legend", { text: label(key) }));
+      Object.keys(val).forEach(function (k) { renderValue(val, k, fs); });
+      box.appendChild(fs);
+    }
+  }
+
+  function renderLines(parent, key, box, projectCtx) {
+    var thumbs = h("div", { "class": "thumbs" });
+    function drawThumbs() {
+      thumbs.innerHTML = "";
+      parent[key].forEach(function (src) {
+        var img = h("img", { src: encodeURI(src), title: src, alt: "" });
+        img.onerror = function () { img.className = "bad"; img.title = "Δεν βρέθηκε: " + src; };
+        thumbs.appendChild(img);
+      });
+    }
+    var t = area(lines(parent[key]), function (v) { parent[key] = unlines(v); drawThumbs(); });
+    var f = field(key, t);
+    if (key === "images") {
+      var btn = h("button", { type: "button", text: "Σάρωση φακέλου (ανανέωση φωτογραφιών)" });
+      btn.onclick = function () {
+        scanFolder(parent, t, drawThumbs);
+      };
+      f.appendChild(h("div", { "class": "row-actions" }, btn));
+      f.appendChild(thumbs);
+      drawThumbs();
+    }
+    box.appendChild(f);
+  }
+
+  function renderCards(parent, key, box) {
+    var arr = parent[key];
+    var wrap = h("div", {});
+    arr.forEach(function (item, i) {
+      var title = key === "projects" ? ((item.title && item.title.el) || item.slug || "Έργο")
+                : key === "education" ? ((item.years || "") + " " + ((item.title && item.title.el) || ""))
+                : (item.label || "Στοιχείο");
+      var head = h("div", { "class": "head" }, h("strong", { text: (i + 1) + ". " + title }));
+      var up = h("button", { type: "button", text: "↑", title: "Πάνω" });
+      var dn = h("button", { type: "button", text: "↓", title: "Κάτω" });
+      var del = h("button", { type: "button", text: "Διαγραφή", "class": "del" });
+      up.onclick = function () { if (i > 0) { arr.splice(i - 1, 0, arr.splice(i, 1)[0]); markDirty(); rebuild(); } };
+      dn.onclick = function () { if (i < arr.length - 1) { arr.splice(i + 1, 0, arr.splice(i, 1)[0]); markDirty(); rebuild(); } };
+      del.onclick = function () { if (confirm("Να διαγραφεί αυτό το στοιχείο;")) { arr.splice(i, 1); markDirty(); rebuild(); } };
+      head.appendChild(up); head.appendChild(dn); head.appendChild(del);
+      var body = h("div", { "class": "body" });
+      Object.keys(item).forEach(function (k) { renderValue(item, k, body); });
+      wrap.appendChild(h("div", { "class": "card" }, head, body));
+    });
+    var add = h("button", { type: "button", text: "+ Προσθήκη" });
+    add.style.marginTop = "12px";
+    add.onclick = function () { arr.push(TEMPLATES[key]()); markDirty(); rebuild(); };
+    box.appendChild(wrap);
+    box.appendChild(add);
+  }
+
+  function rebuild() {
+    var scroll = window.scrollY;
+    var root = document.getElementById("root");
+    root.innerHTML = "";
+    pending = [];
+    Object.keys(data).forEach(function (k) {
+      if (SKIP[k]) return;
+      var sec = h("section", { "class": "sec" }, h("h2", { text: label(k) }));
+      var holder = data[k];
+      if (Array.isArray(holder)) renderCards(data, k, sec);
+      else if (holder === null || typeof holder !== "object") renderValue(data, k, sec);
+      else Object.keys(holder).forEach(function (kk) { renderValue(holder, kk, sec); });
+      root.appendChild(sec);
+    });
+    pending.forEach(grow);
+    window.scrollTo(0, scroll);
+  }
+
+  /* ---------- αποθήκευση ---------- */
+  var dirHandle = null, dirty = false;
+  var statusEl = document.getElementById("status");
+  function setStatus(msg, cls) { statusEl.textContent = msg; statusEl.className = cls || ""; }
+  function markDirty() { dirty = true; setStatus("Μη αποθηκευμένες αλλαγές" + (dirHandle ? "" : " (δεν έχει επιλεγεί φάκελος)"), "dirty"); }
+  window.addEventListener("beforeunload", function (e) { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+  function validate() {
+    var problems = [], seen = {};
+    (data.projects || []).forEach(function (p, i) {
+      var n = "Έργο " + (i + 1) + " (" + (p.slug || "χωρίς slug") + ")";
+      if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(p.slug || "")) problems.push(n + ": το slug πρέπει να έχει μόνο μικρά λατινικά, αριθμούς και παύλες.");
+      if (RESERVED.indexOf(p.slug) >= 0) problems.push(n + ": το slug είναι δεσμευμένο.");
+      if (seen[p.slug]) problems.push(n + ": το slug υπάρχει ήδη σε άλλο έργο.");
+      seen[p.slug] = 1;
+      if (!p.images || !p.images.length) problems.push(n + ": δεν έχει φωτογραφίες.");
+    });
+    return problems;
+  }
+
+  var HEADER = "/* Δημιουργήθηκε από το editor.html. Όλα τα κείμενα και τα έργα του site.\n" +
+    "   Κάθε κείμενο έχει δύο εκδοχές: el (Ελληνικά) και en (English).\n" +
+    "   Μπορείτε να το επεξεργαστείτε και με το χέρι ή μέσω του editor.html. */\n\n";
+  function serialize() { return HEADER + "window.SITE_CONTENT = " + JSON.stringify(data, null, 2) + ";\n"; }
+
+  async function nav(root, parts) {
+    var d = root;
+    for (var i = 0; i < parts.length; i++) d = await d.getDirectoryHandle(parts[i]);
+    return d;
+  }
+
+  document.getElementById("btnDir").onclick = async function () {
+    if (!window.showDirectoryPicker) { alert("Χρειάζεσαι Chrome ή Edge."); return; }
+    try {
+      var d = await window.showDirectoryPicker({ mode: "readwrite" });
+      await nav(d, ["js"]); await d.getFileHandle("index.html");
+      dirHandle = d;
+      setStatus("Φάκελος: " + d.name + (dirty ? " — μη αποθηκευμένες αλλαγές" : ""), dirty ? "dirty" : "");
+    } catch (e) {
+      if (e.name !== "AbortError") alert("Επίλεξε τον φάκελο version-3 (αυτόν που έχει το index.html και τον φάκελο js).");
+    }
+  };
+
+  document.getElementById("btnSave").onclick = async function () {
+    var problems = validate();
+    if (problems.length && !confirm("Βρέθηκαν προβλήματα:\n\n" + problems.join("\n") + "\n\nΝα αποθηκευτεί παρ' όλα αυτά;")) return;
+    if (!dirHandle) { alert("Πρώτα πάτα «Επιλογή φακέλου…», ή χρησιμοποίησε το «Λήψη content.js»."); return; }
+    try {
+      var js = await nav(dirHandle, ["js"]);
+      try {
+        var old = await (await js.getFileHandle("content.js")).getFile();
+        var bk = await (await js.getFileHandle("content.backup.js", { create: true })).createWritable();
+        await bk.write(await old.text()); await bk.close();
+      } catch (e) { /* δεν υπάρχει προηγούμενο αρχείο */ }
+      var w = await (await js.getFileHandle("content.js", { create: true })).createWritable();
+      await w.write(serialize()); await w.close();
+      dirty = false;
+      setStatus("Αποθηκεύτηκε " + new Date().toLocaleTimeString("el-GR") + ". Ανανέωσε το site με Ctrl+F5.", "");
+    } catch (e) {
+      setStatus("Αποτυχία αποθήκευσης: " + e.message, "err");
+    }
+  };
+
+  document.getElementById("btnDownload").onclick = function () {
+    var a = h("a", { href: URL.createObjectURL(new Blob([serialize()], { type: "text/javascript" })), download: "content.js" });
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+
+  /* Σάρωση φακέλου φωτογραφιών ενός έργου */
+  async function scanFolder(project, textarea, redraw) {
+    if (!dirHandle) { alert("Πρώτα πάτα «Επιλογή φακέλου…»."); return; }
+    var m = /assets\/img\/projects\/([^\/]+)\//.exec((project.images || [])[0] || "");
+    var folder = m ? m[1] : prompt("Όνομα φακέλου μέσα στο assets/img/projects/:", project.slug || "");
+    if (!folder) return;
+    try {
+      var d = await nav(dirHandle, ["assets", "img", "projects", folder]);
+      var names = [];
+      for await (var entry of d.entries()) if (entry[1].kind === "file" && IMG_EXT.test(entry[0])) names.push(entry[0]);
+      names.sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }); });
+      if (!names.length) { alert("Ο φάκελος '" + folder + "' δεν έχει φωτογραφίες."); return; }
+      project.images = names.map(function (n) { return "assets/img/projects/" + folder + "/" + n; });
+      textarea.value = lines(project.images); grow(textarea); redraw(); markDirty();
+    } catch (e) {
+      alert("Δεν βρέθηκε ο φάκελος assets/img/projects/" + folder);
+    }
+  }
+
+  rebuild();
+  setStatus("Δεν έχει επιλεγεί φάκελος");
+})();
+</script>
+</body>
+</html>

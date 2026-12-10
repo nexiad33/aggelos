@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="el" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Άγγελος Χατζάτογλου — Αρχιτέκτων Μηχανικός</title>
+  <meta name="description" content="Αρχιτεκτονικό γραφείο στη Ρόδο. Κατοικίες, ανακαινίσεις, γραφεία και χώροι εστίασης.">
+  <meta name="theme-color" content="#0F1412">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Άγγελος Χατζάτογλου — Αρχιτέκτων Μηχανικός">
+  <meta property="og:description" content="Αρχιτεκτονικό γραφείο στη Ρόδο. Κατοικίες, ανακαινίσεις, γραφεία και χώροι εστίασης.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=GFS+Didot&family=Jura:wght@300..700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+
+  <script>document.documentElement.classList.replace('no-js', 'js');</script>
+  <script src="js/content.js" defer></script>
+  <script src="js/main.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-t="ui.skip">Μετάβαση στο περιεχόμενο</a>
+
+  <!-- Φόντο: γήινα χρώματα και κινούμενες ισοϋψείς -->
+  <div class="earth" id="earth" aria-hidden="true">
+    <div class="earth__b earth__b--1"></div>
+    <div class="earth__b earth__b--2"></div>
+    <div class="earth__b earth__b--3"></div>
+    <div class="earth__map" id="earth-map"></div>
+  </div>
+
+  <!-- Ο άξονας: η κάθετη γραμμή στη μέση της σελίδας -->
+  <div class="axis" aria-hidden="true"></div>
+  <a class="axis-mark" href="#" data-t-aria="ui.home"><img src="assets/img/logo-mark.jpg" alt="" width="96" height="96" decoding="async"></a>
+
+  <button class="ctrl ctrl--menu" id="menu-open" type="button" aria-haspopup="dialog" aria-controls="menu" data-t-aria="ui.menu.open">
+    <svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M3 7h18M3 12h18M3 17h18"/></svg>
+  </button>
+  <div class="ctrl-group">
+    <button class="ctrl lang" id="lang" type="button"></button>
+    <button class="ctrl ctrl--fs" id="fs" type="button"></button>
+  </div>
+
+  <main class="view" id="main" tabindex="-1">
+    <noscript>
+      <p class="noscript">Η ιστοσελίδα χρειάζεται JavaScript για να εμφανιστεί. / This website needs JavaScript to display.</p>
+    </noscript>
+  </main>
+
+  <!-- Λωρίδα με τις τοποθεσίες των έργων (μόνο σε μεγάλες οθόνες) -->
+  <div class="ticker">
+    <button class="ticker__index" id="ticker-index" type="button" aria-haspopup="dialog" aria-controls="menu" data-t="ui.menu.index"></button>
+    <div class="ticker__win" role="region" data-t-aria="ui.ticker">
+      <ul class="ticker__track" id="ticker-track"></ul>
+    </div>
+  </div>
+
+  <!-- Μενού -->
+  <dialog class="menu" id="menu" data-t-aria="ui.menu.label">
+    <div class="axis axis--in" aria-hidden="true"></div>
+    <button class="ctrl ctrl--menu" id="menu-close" type="button" data-t-aria="ui.menu.close">
+      <svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <nav class="menu__nav" id="menu-nav" data-t-aria="ui.nav.label"></nav>
+  </dialog>
+
+  <!-- Προβολή φωτογραφιών σε κινητά και tablet -->
+  <dialog class="lb" id="lb" aria-labelledby="lb-title">
+    <div class="lb__top">
+      <p class="lb__count" id="lb-count" aria-hidden="true"></p>
+      <h2 class="sr-only" id="lb-title"></h2>
+      <button class="icon-btn" id="lb-close" type="button" data-t-aria="ui.lightbox.close">
+        <svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="lb__stage" id="lb-stage">
+      <button class="icon-btn lb__nav lb__prev" id="lb-prev" type="button" data-t-aria="ui.lightbox.prev">
+        <svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <img class="lb__img" id="lb-img" alt="">
+      <button class="icon-btn lb__nav lb__next" id="lb-next" type="button" data-t-aria="ui.lightbox.next">
+        <svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+    <p class="sr-only" id="lb-status" aria-live="polite"></p>
+  </dialog>
+</body>
+</html>
