@@ -19,7 +19,7 @@ window.SITE_CONTENT = {
     },
     description: {
       el: "Αρχιτεκτονικό γραφείο στη Ρόδο. Κατοικίες, ανακαινίσεις, γραφεία και χώροι εστίασης.",
-      en: "Architecture studio in Rhodes. Houses, renovations, offices & hospitality spaces.",
+      en: "Architecture studio in Rhodes. Houses, renovations, offices and hospitality spaces.",
     },
   },
 
