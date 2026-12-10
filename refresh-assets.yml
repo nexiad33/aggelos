@@ -1,0 +1,51 @@
+name: Refresh assets
+
+# Runs only when started by hand: Actions tab > Refresh assets > Run workflow
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: only report whether content.js would change"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: refresh-assets
+
+jobs:
+  refresh:
+    runs-on: windows-latest
+    steps:
+      - name: Keep line endings unchanged
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v7
+
+      - name: Run refresh-assets.ps1
+        shell: pwsh
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: ./refresh-assets.ps1 -DryRun:($env:DRY_RUN -eq 'true')
+
+      - name: Commit and publish
+        if: ${{ !inputs.dry_run }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- js/content.js; then
+            echo "Nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add js/content.js
+          git commit -m "Refresh image lists in content.js"
+          git push
+          # A push made by an Action does not rebuild GitHub Pages by itself
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" ||
+            echo "::warning::Pages rebuild was not started. Check Settings > Pages."

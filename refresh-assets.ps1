@@ -23,7 +23,7 @@ $text = [System.IO.File]::ReadAllText($content, $utf8)
 $used = @{}
 $nl = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
 
-$pattern = '(?s)(images:\s*\[)(.*?)(\r?\n\s*\])'
+$pattern = '(?s)("?images"?:\s*\[)(.*?)(\r?\n\s*\])'
 $new = [regex]::Replace($text, $pattern, {
     param($m)
     $body = $m.Groups[2].Value
